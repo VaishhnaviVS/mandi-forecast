@@ -67,3 +67,15 @@ uvicorn src.app:app --reload          # FastAPI server -> [http://127.0.0.1:8000
 ## Known Limitations & Next Steps
 - **Untouched Holdout:** Data ends June 2025; pulling post-June-2025 Agmarknet data will give a true unseen test set.
 - **Supply Signal:** Adding daily arrival quantities (tonnes) and nearby markets (Gadag, Dharwad) is the highest-leverage next feature.
+## Untouched Post-June-2025 Holdout (Agmarknet 2.0)
+Frozen models trained strictly on `2023-06-06` → `2025-06-11` and scored **once** on unseen APMC Hubballi (Puna) prices (`2025-07-01` → `2025-09-10`, `n=31` valid 7-day target rows from 5 exported monthly reports, including `Arrivals (Metric Tonnes)`):
+
+| Model | Holdout MAE (₹/q) | Holdout RMSE (₹/q) |
+| :--- | :---: | :---: |
+| **7-day obs mean** | **₹186.83** | ₹238.37 |
+| Naive (`last price`) | ₹193.55 | **₹235.55** |
+| Frozen XGBoost (5 price features) | ₹197.90 | ₹244.99 |
+| Frozen XGBoost + Bengaluru Arbitrage | ₹301.99 | ₹355.97 |
+
+- **Arrivals check:** Raw correlation between `Arrivals (Metric Tonnes)` and 7-day future price change across 51 observed days was `-0.025` (minimal linear signal).
+- **Conclusion:** Neither XGBoost nor cross-market Bengaluru arbitrage generalized past the simple 7-day rolling mean on unseen data. The honest production baseline to ship is the **7-day observed rolling mean**, with the FastAPI staleness flag (`days_since_last_obs > 3`) for gap protection.
